@@ -1,4 +1,4 @@
-// Check prerequisites without collecting projects, reading logs or starting listeners.
+// Default checks skip activity. --sources opts into a read-only discovery pass.
 import fs from 'node:fs';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
@@ -53,3 +53,27 @@ console.log(blocked?'Fix the errors above before starting Chedboard.':limited?
   'You can run npm start. Some optional features may be unavailable.':
   'Ready. Run npm start and choose Enable tracking to discover local activity.');
 if (blocked) process.exitCode=1;
+else if (process.argv.includes('--sources')) {
+  const {collect}=await import('../lib/collector.mjs');
+  const {projects,desktopApps=[],warnings}=await collect([],{index:false});
+  const sessions=projects.flatMap(p=>p.sessions);
+  console.log('\nLocal discovery · no saved changes');
+  console.log('Open desktop apps  '+(desktopApps.join(', ')||'None detected'));
+  const counts=new Map();
+  for (const session of sessions) {
+    const label=session.tool+' · '+(session.kind==='cli'?'CLI':session.kind);
+    const row=counts.get(label)||{total:0,models:0};
+    row.total++;
+    if (session.model) row.models++;
+    counts.set(label,row);
+  }
+  for (const [label,row] of [...counts].sort()) {
+    const sessions=row.total===1?' session':' sessions';
+    console.log(label+'  '+row.total+sessions+(label.startsWith('Terminal')?'':' · '+row.models+' with model IDs'));
+  }
+  for (const message of warnings) console.log('CHECK  '+message);
+  if (!sessions.some(s=>s.tool!=='Terminal')) {
+    console.log('No AI project sessions found. Open a local folder in Codex or Claude Code and send a task. Check the OS account and app data directories.');
+  }
+  console.log('An open app alone does not identify a project or model. The check reads recent metadata and skips full token indexing.');
+}

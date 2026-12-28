@@ -54,6 +54,20 @@ To try the same sample locally, run `npm run demo` from the repository and open 
 
 Chedboard can read local records from Codex, Claude Code, Claude Desktop, Gemini CLI, Cursor, Windsurf, Antigravity and OpenCode where available. Coverage depends on the tool, OS and local data format. Some tools expose only a workspace or process. The app does not require an AI API key.
 
+### Seeing only Terminal on a Mac?
+
+Choose **Enable tracking** on Overview. Under **Open desktop apps**, select ChatGPT or Claude to see what Chedboard can identify. Open a project folder in Codex or Claude Code and send a task. The project list shows the tool and its model when the app records one. A regular chat window alone cannot tell Chedboard which project or model you are using.
+
+For an older clone, stop the running dashboard with Ctrl+C and run these commands in its folder.
+
+```sh
+git pull --ff-only
+npm run doctor -- --sources
+npm start
+```
+
+The optional source check makes one read-only scan. It prints open app names and session counts by tool, including how many have model IDs. See [how detection works](docs/guide.md#identify-an-ai-app-and-model) for details.
+
 ## Other devices
 
 - [Connect another computer](docs/guide.md#connect-another-laptop) with a downloadable Node.js companion. It sends activity summaries to your host. Each download contains a private device credential.

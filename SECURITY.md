@@ -7,7 +7,7 @@
 | Browser demo on GitHub Pages | Loads static files from GitHub. Each tab has its own fictional workspace in memory. Edits reset on reload. The browser can remember the selected theme and the current view. |
 | Local demo | Uses fictional examples in memory until the demo server stops. Skips profile files, local discovery, pairing and companion downloads. |
 | Manual (default) | Reads metadata for folders you add, including filenames for the folder and Git metadata when present. You can enter notes, milestones and financial assumptions. |
-| Local tracking | Every 15 seconds, inspects supported AI app records, foreground terminals, working directories and listening development servers. |
+| Local tracking | Every 15 seconds, inspects supported AI app records, open desktop app names, foreground terminals, working directories and listening development servers. |
 | Paired laptop | A companion running on the other computer submits reports about that computer every 20 seconds to the host you selected. |
 | Paired browser | A read-only HTTPS interface shows visible projects, notes, usage, goals and financial information on a paired phone. |
 
@@ -16,6 +16,10 @@ The browser demo has no dashboard API. It computes changes in your browser and d
 The local dashboard uses no hosted backend or analytics service. Its web assets are bundled. The local interface has no password. Other processes and users able to access the host's loopback interface may reach it. Run Chedboard only on a computer you trust. Do not forward its ports to the public internet.
 
 ## Local records
+
+`npm run doctor` checks setup without scanning activity. Supplying `-- --sources` explicitly requests a one-time read-only scan, even when tracking is paused. Its output includes supported app names, counts of discovered sessions and model coverage. It skips usage indexing and omits project paths, model IDs and session content.
+
+Desktop presence uses a fixed list of application process names. A paired companion can send these names with its activity report. Chedboard does not inspect window contents, read browser tabs or use Accessibility permissions to identify apps. Opening ChatGPT or Claude alone gives no evidence of the model selected in a regular chat.
 
 Tracking reads local app databases and portions of session files. The usage indexer can read complete log files to compute totals and resume from a saved offset. Metadata includes project names, paths, branches, Git fingerprints, short task labels, model names, timestamps, session identifiers, executable names, PIDs, ports, token counts, estimated costs, edit counts and activity intervals. Short titles, paths and imported labels can contain private information.
 

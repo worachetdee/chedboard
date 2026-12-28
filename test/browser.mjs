@@ -287,4 +287,55 @@ try {
     assert.deepEqual(errors,[]);
     console.log('Browser checks passed for desktop, tablet, mobile, project management, sessions, device setup, and persisted settings.');
   });
+  await run(28784,async({base})=>{
+    const page=await browser.newPage({viewport:{width:1366,height:900}});
+    page.setDefaultTimeout(4000);
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    const sample=await (await fetch(base+'/api/dashboard')).json();
+    sample.tracking=true;
+    sample.devices[0].desktopApps=['Claude','ChatGPT'];
+    const now=Date.now();
+    const shell={tool:'Terminal',id:'shell',state:'open',kind:'cli',command:'zsh',updated:now};
+    const claude={tool:'Claude Code',kind:'desktop',id:'work',model:'claude-sonnet-4-5-20250929',state:'recorded',updated:now-5000};
+    const project=(name,sessions)=>({id:name,name,device:'local',path:'~/Projects/'+name,sessions,modified:now});
+    sample.projects=[project('notes',[shell,claude]),project('plain',[{...shell,id:'other'}])];
+    await page.route('**/api/dashboard',route=>route.fulfill({json:sample}));
+    await page.goto(base);
+    const get=selector=>page.locator(selector).first();
+    await get('.desktop-apps [data-value=ChatGPT]').click();
+    assert.match(await get('dialog').innerText(),/Model unavailable/);
+    await get('dialog [data-action=close]').click();
+    await get('.desktop-apps [data-value=Claude]').click();
+    assert.match(await get('dialog').innerText(),/claude-sonnet-4/);
+    await get('dialog [data-action=close]').click();
+    const row='[data-project=notes] .source-col';
+    assert.match(await get(row).innerText(),/Claude Code\s+Last · Sonnet 4\.5/);
+    assert.ok((await get(row+' .source-label').getAttribute('title')).includes(claude.model));
+    assert.equal(await get('[data-project=plain] .source-col').innerText(),'Terminal');
+    const fits=async selector=>{
+      for(const width of [1366,1024,860,720,600,580,390,320]) {
+        await page.setViewportSize({width,height:810});
+        assert.ok(await get(selector).isVisible(),selector+' hidden at '+width);
+        assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Overflow at '+width);
+      }
+      await page.setViewportSize({width:1366,height:900});
+    };
+    await fits(row);
+    await get('#sidebar [data-value=sessions]').click();
+    assert.match(await get('[data-action=expand][data-value=notes]').innerText(),/Last AI · Claude Code · Sonnet 4\.5/);
+    await get('[data-action=expand][data-value=notes]').click();
+    assert.match(await get('.child-list').innerText(),/Claude Code · Sonnet 4\.5/);
+    await get('[data-action=grouping]').click();
+    await fits('.session-table .source-model');
+    assert.equal(await get('.session-table .source-model').innerText(),'Sonnet 4.5');
+    await get('.session-table .source-model').click();
+    assert.ok((await get('dialog').innerText()).includes(claude.model));
+    await get('dialog [data-action=close]').click();
+    await get('#sidebar [data-action=source][data-value=Terminal]').click();
+    assert.equal(await get(row).innerText(),'Terminal');
+    assert.deepEqual(errors,[]);
+    await page.close();
+    console.log('Desktop app presence, project sources, model labels and terminal filters passed.');
+  });
 } finally {await browser.close();}

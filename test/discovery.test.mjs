@@ -5,11 +5,15 @@ import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {DatabaseSync} from 'node:sqlite';
-import {execFile,spawnSync} from 'node:child_process';
+import {execFile,spawn,spawnSync} from 'node:child_process';
+import {once} from 'node:events';
 import {promisify} from 'node:util';
 import {setTimeout as delay} from 'node:timers/promises';
 import {run} from './harness.mjs';
-import {enrich,titleOf} from '../public/ui.js';
+import {enrich,titleOf,projectSource,sourceLabel,liveWork} from '../public/ui.js';
+import {sessionGroups} from '../public/insights.js';
+import {parsePS,terminalSignals} from '../lib/collector.mjs';
+import {cleanSnapshot} from '../lib/network.mjs';
 import {analyzeAI} from '../public/analysis.js';
 import {timeStats} from '../public/time.js';
 
@@ -88,7 +92,7 @@ function seed(root) {
   ]));
   const support=process.platform==='darwin'?path.join(root,'Library/Application Support'):env.XDG_CONFIG_HOME;
   file(path.join(support,'Claude/claude-code-sessions/account/work/local_sample.json'),{
-    cwd,cliSessionId:'f',createdAt:now-60000,lastActivityAt:now
+    cwd,cliSessionId:'f',createdAt:now-60000,lastActivityAt:now,model:'claude-sonnet-4',title:marker
   });
   const uri=pathToFileURL(cwd).href;
   for (const app of ['Cursor','Windsurf']) file(path.join(support,app,'User/workspaceStorage/sample/workspace.json'),{folder:uri});
@@ -116,6 +120,7 @@ function checkSources(state) {
     'Cursor/desktop','Gemini/cli','OpenCode/cli','Windsurf/desktop'
   ]);
   const live=sessions.find(s=>s.tool==='Codex'&&s.live);
+  assert.equal(sessions.find(s=>s.tool==='Claude Code'&&s.kind==='desktop').model,'claude-sonnet-4');
   assert.equal(live.label,'Notebook search');
   assert.equal(live.action,'File edit');
   const analysis=analyzeAI(visible);
@@ -124,6 +129,165 @@ function checkSources(state) {
   assert.equal(analysis.count,2);
   assert.equal(timeStats(visible).seconds,90);
 }
+
+test('source diagnostic prints only aggregate counts and does not create an index',t=>{
+  const root=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'chedboard-doctor-')));
+  t.after(()=>fs.rmSync(root,{recursive:true,force:true}));
+  const {env}=seed(root);
+  const dir=path.join(root,'workspace');
+  const result=spawnSync(process.execPath,['--no-warnings','scripts/doctor.mjs','--sources'],{
+    env:{...env,CHEDBOARD_HOME:dir},encoding:'utf8'
+  });
+  assert.equal(result.status,0,result.stderr);
+  assert.match(result.stdout,/Claude Code · desktop\s+1 session.*1 with model/);
+  assert.match(result.stdout,/Codex · CLI\s+1 session.*0 with model/);
+  assert.match(result.stdout,/Codex · desktop\s+1 session.*1 with model/);
+  assert.ok(!result.stdout.includes(root));
+  assert.doesNotMatch(result.stdout,/demo-api|Notebook search|private-example-body|gpt-5|claude-sonnet/);
+  assert.equal(fs.existsSync(dir),false);
+});
+
+test('desktop presence remains separate from terminal work and rejects helpers and unknown app names',()=>{
+  const table=parsePS(`
+  10 1 ?? 10 -1 01:00 /Applications/ChatGPT.app/Contents/MacOS/ChatGPT
+  11 1 ?? 11 -1 01:00 /Applications/Claude.app/Contents/MacOS/Claude
+  12 1 ?? 12 -1 01:00 /Applications/Claude.app/Contents/Frameworks/Claude Helper.app/Contents/MacOS/Claude Helper
+  13 1 ?? 13 -1 01:00 /Applications/Other.app/Contents/MacOS/ChatGPT
+  14 1 ttys002 14 14 00:05 zsh`);
+  const apps=[...table.values()].map(p=>p.desktop).filter(Boolean);
+  assert.deepEqual(apps,['ChatGPT','Claude']);
+  table.get(14).cwd=process.cwd();
+  const signals=[];
+  terminalSignals(table,(_,s)=>signals.push(s));
+  assert.deepEqual(signals.map(s=>s.tool),['Terminal']);
+  assert.equal(signals[0].model,undefined);
+  const remote=cleanSnapshot({projects:[],desktopApps:[...apps,marker,'Claude',{},'<script>']});
+  assert.deepEqual(remote.desktopApps,apps);
+  assert.deepEqual(cleanSnapshot({projects:[]}).desktopApps,[]);
+});
+
+test('native CLI installations can report their binary path without the usual command alias',()=>{
+  const table=parsePS(`
+  101 1 ttys001 101 101 00:01 /opt/tools/claude/versions/2.0.1
+  102 1 ttys002 102 102 00:10 /opt/tools/codex-aarch64-apple-darwin
+  103 1 ttys003 103 103 00:01 /opt/tools/widget/versions/2.0.1
+  104 1 ttys004 104 104 00:01 /opt/tools/codex-test`);
+  assert.deepEqual([...table.values()].map(p=>p.tool),['Claude Code','Codex',undefined,undefined]);
+});
+
+test('a shell can stay open without concealing the last AI model or claiming its work',()=>{
+  const shell={tool:'Terminal',kind:'cli',command:'zsh',state:'open',live:true};
+  const ai={tool:'Claude Code',kind:'desktop',model:'claude-sonnet-4',state:'recorded',live:false};
+  const p={id:'a',path:'~/Example',name:'example',sessions:[shell,ai],deviceInfo:{name:'Laptop'},liveCount:1,status:'Open'};
+  const source=projectSource(p.sessions);
+  assert.equal(source,ai);
+  assert.match(sourceLabel(source,true),/Last · Sonnet 4/);
+  assert.match(sessionGroups([p],new Set()),/Last AI · Claude Code · Sonnet 4/);
+  assert.equal(liveWork(p),null);
+  assert.equal(projectSource([shell]),shell);
+  assert.doesNotMatch(sourceLabel(shell),/model|claude/i);
+  const cmd={...shell,state:'busy',task:'Test server'};
+  const busy={...ai,state:'busy',live:true};
+  assert.equal(liveWork({sessions:[cmd,busy]}).session,busy);
+  assert.equal(liveWork({sessions:[cmd,ai]}).session,cmd);
+});
+
+test('a Node CLI needs a matching Claude registration, not just a shared project folder',async()=>{
+  await run(28788,async({root,post})=>{
+    const env=isolatedHome(root);
+    const cwd=path.join(root,'example');
+    const dir=path.join(env.CLAUDE_CONFIG_DIR,'sessions');
+    fs.mkdirSync(cwd);
+    fs.mkdirSync(dir,{recursive:true});
+    const child=spawn(process.execPath,['-e','setTimeout(()=>{},20000)'],{cwd,stdio:'ignore'});
+    const exited=once(child,'exit');
+    try {
+      const pid=child.pid;
+      fs.writeFileSync(path.join(env.PATH,'ps'),`#!/bin/sh\necho ' ${pid} 1 ttys005 ${pid} ${pid} 00:03 node'\n`);
+      fs.writeFileSync(path.join(env.PATH,'lsof'),`#!/bin/sh\ncase "$*" in *cwd*) echo p${pid}; echo "n$HOME/example" ;; esac\n`);
+      const register=fields=>fs.writeFileSync(path.join(dir,pid+'.json'),JSON.stringify({
+        pid,cwd,status:'busy',updatedAt:Date.now(),sessionId:'node-cli',model:'claude-sonnet-4',...fields
+      }));
+      const scan=async fields=>{
+        const state=await (await post(fields||{action:'refresh'})).json();
+        const {sessions}=enrich(state);
+        assert.equal(sessions.length,1);
+        const live=sessions.filter(s=>s.live);
+        assert.equal(live.length,1);
+        return live[0];
+      };
+      assert.equal((await scan({action:'tracking',enabled:true})).tool,'Terminal');
+      register({updatedAt:Date.now()-86400000});
+      assert.equal((await scan()).tool,'Terminal');
+      register({cwd:root});
+      assert.equal((await scan()).tool,'Terminal');
+      register({});
+      const linked=await scan();
+      assert.equal(linked.tool,'Claude Code');
+      assert.equal(linked.model,'claude-sonnet-4');
+      assert.equal(linked.state,'busy');
+    } finally {
+      child.kill();
+      await exited;
+    }
+  },{environment:isolatedHome});
+});
+
+test('a fresh profile finds desktop models, Claude model changes and Codex without SQLite',async()=>{
+  await run(28780,async({root,post})=>{
+    const env=isolatedHome(root);
+    const support=process.platform==='darwin'?path.join(root,'Library/Application Support'):env.XDG_CONFIG_HOME;
+    const cwd=path.join(root,'Projects','Local Notes');
+    fs.mkdirSync(cwd,{recursive:true});
+    const file=(name,body)=>{
+      fs.mkdirSync(path.dirname(name),{recursive:true});
+      fs.writeFileSync(name,Array.isArray(body)?body.map(r=>JSON.stringify(r)+'\n').join(''):JSON.stringify(body));
+      return name;
+    };
+    fs.writeFileSync(path.join(env.PATH,'ps'),"#!/bin/sh\nprintf '%s\\n' ' 700 1 ?? 700 -1 00:42 /Applications/Claude.app/Contents/MacOS/Claude' ' 710 1 ?? 710 -1 00:42 /Applications/ChatGPT.app/Contents/MacOS/ChatGPT'\n");
+    const timestamp=new Date().toISOString();
+    const desktop=path.join(support,'Claude/claude-code-sessions/user');
+    file(path.join(desktop,'local_first.json'),{originCwd:cwd,sessionId:'a',model:'claude-opus-4',lastActivityAt:timestamp,title:marker});
+    file(path.join(desktop,'local_archived.json'),{cwd,sessionId:'b',model:marker,isArchived:true});
+    file(path.join(support,'Claude/local-agent-mode-sessions/user/team/local_second.json'),{
+      userSelectedFolders:[cwd],sessionId:'c',model:'claude-sonnet-4',lastActivityAt:timestamp
+    });
+    const message=model=>({type:'assistant',timestamp,message:{model,content:marker}});
+    file(path.join(env.CLAUDE_CONFIG_DIR,'projects/test/desktop.jsonl'),[
+      {type:'user',cwd,sessionId:'a',entrypoint:'cli',timestamp,message:{content:marker}}
+    ]);
+    const log=file(path.join(env.CLAUDE_CONFIG_DIR,'projects/test/example.jsonl'),[
+      {type:'user',cwd,sessionId:'d',timestamp,message:{model:marker,content:marker}},message('claude-haiku-4')
+    ]);
+    const rolls=path.join(env.CODEX_HOME,'sessions','2026','01','20');
+    const header={type:'session_meta',timestamp,payload:{id:'thread',cwd,source:'vscode',originator:'codex_work_desktop'}};
+    file(path.join(rolls,'rollout-work.jsonl'),[header,{type:'turn_context',timestamp,payload:{model:'gpt-5.4'}},
+      {type:'response_item',timestamp,payload:{model:marker,text:marker}},
+      {type:'event_msg',timestamp,payload:{type:'task_started'}}]);
+    file(path.join(rolls,'rollout-sub.jsonl'),[{...header,payload:{id:'sub',cwd,source:{subagent:{}}}}]);
+    file(path.join(rolls,'rollout-ignore.jsonl'),[{...header,type:'user'}]);
+    const scan=async fields=>(await post(fields||{action:'refresh'})).json();
+    const state=await scan({action:'tracking',enabled:true});
+    assert.deepEqual(state.warnings,[]);
+    assert.deepEqual(state.devices[0].desktopApps,['ChatGPT','Claude']);
+    const {sessions}=enrich(state);
+    assert.equal(sessions.length,4);
+    assert.equal(sessions.find(s=>s.model==='claude-opus-4').kind,'desktop');
+    assert.deepEqual(sessions.map(s=>s.model).sort(),['claude-haiku-4','claude-opus-4','claude-sonnet-4','gpt-5.4']);
+    assert.equal(sessions.find(s=>s.tool==='Codex').state,'busy');
+    assert.ok(!JSON.stringify(state).includes(marker));
+    fs.appendFileSync(log,JSON.stringify(message('claude-new'))+'\n');
+    for (let i=0;i<60;i++) {
+      await delay(40);
+      const s=enrich(await scan()).sessions.find(row=>row.kind==='cli');
+      if (!s.indexing && s.model==='claude-new') break;
+      if (i===59) assert.fail('Updated assistant metadata was not retained after indexing');
+    }
+    const paused=await scan({action:'tracking',enabled:false});
+    assert.deepEqual(paused.devices[0].desktopApps,[]);
+    assert.deepEqual(paused.projects,[]);
+  },{environment:isolatedHome});
+});
 
 test('opting in reads real database and log formats, updates usage and survives a restart',async()=>{
   await run(28772,async({root,post,restart,base})=>{

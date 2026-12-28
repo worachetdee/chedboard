@@ -14,10 +14,23 @@ Run `npm run doctor` from the repository. It checks the runtime, bundled files, 
 | --- | --- |
 | The dashboard shows fictional projects | Run `npm start` in the clone and open [the local workspace](http://127.0.0.1:4785). The hosted page and `npm run demo` use sample data. |
 | The workspace is empty | Choose **Enable tracking** on Overview. Open an existing project in an AI tool or terminal, then refresh. You can also add its folder manually. |
+| Only Terminal appears on a Mac | Check **Open desktop apps** on Overview and run `npm run doctor -- --sources` in the clone. Clear source, CLI and live-only filters. See [Identify an AI app and model](#identify-an-ai-app-and-model). |
 | Terminal sessions or ports are missing | Run Chedboard as the same OS user as the tools. Check `ps` and `lsof` on macOS. On Linux, install `procps` for `ps` and use `lsof` if access to `/proc` is restricted. Keep the process running for a scan. |
 | Some model or usage details are missing | Allow the usage index to finish. Coverage depends on the app and available records. Start Chedboard from a shell with the same `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME` or `XDG_DATA_HOME` overrides you use for those tools. |
 | Startup reports a busy port | Check for a running instance. To choose another port, run `PORT=5800 npm start` and open [port 5800](http://127.0.0.1:5800). The laptop receiver and phone listener default to the next two ports. |
 | Pairing is unavailable | Check that `openssl version` works on the host and that both devices can reach each other over a trusted private network. See the phone and laptop sections below. |
+
+## Identify an AI app and model
+
+**Open desktop apps** on the computer shows supported apps found in the current process list. Select an app to see its device, recorded desktop sessions and last reported model if available. Chedboard never assigns a window to the terminal beside it. Opening an app alone adds no projects, tokens or work time.
+
+- **ChatGPT and Codex.** Open a local project in Codex and start a task. Chedboard looks for Codex thread metadata and local session logs. If there is no usable thread index, it can read the dated rollout files under the Codex sessions directory. Ordinary ChatGPT conversations do not supply model or project details to this collector.
+- **Claude.** Open a project in Claude Code or select a folder in Cowork. Chedboard uses the model ID attached to local desktop session metadata or an assistant record in a Claude Code log. It skips regular chat history.
+- **Terminal.** An ordinary shell or development server stays labeled Terminal. An open terminal can outlast an AI task. In that case **Last** in the project source refers to the last recorded AI session. Open **Sessions**, turn off **Live only**, and expand the group to see each session. The full provider model ID is in session details. **Model unavailable** means Chedboard could not find a model ID.
+
+To check one Mac without starting a server, run `npm run doctor -- --sources` as the same OS user who runs the apps. This explicitly requests a local discovery pass, even when tracking is paused. It skips full usage indexing and prints only setup status, open app names, warnings and counts. An initial scan can find fewer models than the dashboard eventually indexes. Keep your data folders and app paths consistent with the shell that starts Chedboard.
+
+After updating the host with `git pull --ff-only`, restart it with `npm start` and refresh the browser. If a paired laptop uses a downloaded companion, replace its old copy from the host's device settings. A standalone clone only needs the update and restart.
 
 ## Open Chedboard on a phone
 
