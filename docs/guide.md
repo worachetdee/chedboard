@@ -6,6 +6,19 @@
 
 A new workspace starts empty. Use **Add project** to plan work in one folder at a time, or use **Enable tracking** to discover activity across this computer. **Settings → Local activity → Pause tracking** stops new local scans. Manual folders, plans and reports from paired devices remain available. The sample workspace runs in memory, without local tracking or pairing.
 
+## Setup troubleshooting
+
+Run `npm run doctor` from the repository. It checks the runtime, bundled files, storage permissions and optional tools without starting the dashboard or collecting activity.
+
+| Symptom | What to check |
+| --- | --- |
+| The dashboard shows fictional projects | Run `npm start` in the clone and open [the local workspace](http://127.0.0.1:4785). The hosted page and `npm run demo` use sample data. |
+| The workspace is empty | Choose **Enable tracking** on Overview. Open an existing project in an AI tool or terminal, then refresh. You can also add its folder manually. |
+| Terminal sessions or ports are missing | Run Chedboard as the same OS user as the tools. Check `ps` and `lsof` on macOS. On Linux, install `procps` for `ps` and use `lsof` if access to `/proc` is restricted. Keep the process running for a scan. |
+| Some model or usage details are missing | Allow the usage index to finish. Coverage depends on the app and available records. Start Chedboard from a shell with the same `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, `XDG_CONFIG_HOME` or `XDG_DATA_HOME` overrides you use for those tools. |
+| Startup reports a busy port | Check for a running instance. To choose another port, run `PORT=5800 npm start` and open [port 5800](http://127.0.0.1:5800). The laptop receiver and phone listener default to the next two ports. |
+| Pairing is unavailable | Check that `openssl version` works on the host and that both devices can reach each other over a trusted private network. See the phone and laptop sections below. |
+
 ## Open Chedboard on a phone
 
 1. Connect your phone and this computer to the same trusted Wi-Fi. Keep this computer awake and Chedboard running.
@@ -86,7 +99,7 @@ Each editable estimate multiplies potential income by the likelihood of earning 
 1. Put both computers on the same trusted private network or a private VPN that allows device-to-device connections.
 2. Choose **Devices → Add device**. Name the laptop and select the host's address reachable from that laptop. Choose **Create companion**. This enables a separate report receiver on TCP port 4786 by default. Desktop controls stay on loopback. Phone pairing is independent.
 3. Download `chedboard-agent.mjs` and transfer it privately to the laptop. It includes a unique device credential. Keep it out of repositories and public file shares.
-4. On the other Mac or Linux laptop, install Node.js 22.13+ and `lsof` if needed. Run the companion in its download folder.
+4. On the other Mac or Linux laptop, install Node.js 22.13+ and check the terminal tools listed in [setup troubleshooting](#setup-troubleshooting). Run the companion in its download folder.
 
 ```sh
 node chedboard-agent.mjs

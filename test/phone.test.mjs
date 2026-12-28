@@ -67,7 +67,8 @@ test('phone data excludes hidden groups, host addresses, receiver credentials an
 });
 
 test('the private HTTPS listener serves only paired browsers and has no admin routes',async()=>{
-  await run(48942,async({root,base,post,restart})=>{
+  // Keep the listener outside the usual ephemeral range used by concurrent test clients.
+  await run(28942,async({root,base,post,restart})=>{
     const control=fields=>post(fields,'/api/phone');
     const status=async()=>(await fetch(base+'/api/phone')).json();
     const issue=async()=>(await control({action:'pair',host:'127.0.0.1'})).json();
@@ -75,7 +76,7 @@ test('the private HTTPS listener serves only paired browsers and has no admin ro
     assert.equal((await control({action:'pair',host:'0.0.0.0'})).status,400);
     assert.equal((await control({action:'pair',host:'8.8.8.8'})).status,400);
     const info=await issue();
-    assert.equal(info.url,'https://127.0.0.1:48944');
+    assert.equal(info.url,'https://127.0.0.1:28944',info.error);
     assert.equal((await status()).code,undefined);
     assert.equal((await status()).qr,undefined);
     const ca=fs.readFileSync(path.join(root,'phone.crt'));
@@ -101,7 +102,7 @@ test('the private HTTPS listener serves only paired browsers and has no admin ro
       assert.equal((await request(route)).status,401);
     }
     const data={code:info.code};
-    for (const headers of [{origin:base},{'content-type':'text/plain'},{host:'127.0.0.1:48945'},{'sec-fetch-site':'cross-site'}]) {
+    for (const headers of [{origin:base},{'content-type':'text/plain'},{host:'127.0.0.1:28945'},{'sec-fetch-site':'cross-site'}]) {
       assert.equal((await request('/api/pair',{data,headers})).status,403);
     }
     const pair=await request('/api/pair',{data,headers:{'user-agent':'iPhone'}});

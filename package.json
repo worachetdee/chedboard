@@ -10,6 +10,7 @@
   "scripts": {
     "start": "node --no-warnings server.mjs",
     "dev": "node --no-warnings server.mjs",
+    "doctor": "node --no-warnings scripts/doctor.mjs",
     "test": "node --no-warnings --test test/*.test.mjs",
     "check:ui": "node --no-warnings test/browser.mjs",
     "assets": "node scripts/assets.mjs",

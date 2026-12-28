@@ -23,6 +23,16 @@ try {
     await page.goto(base,{waitUntil:'networkidle'});
     await get('.metrics').waitFor();
     await fits();
+    assert.equal(await get('#connection').innerText(),'Manual');
+    await button('Enable tracking').click();
+    await page.waitForFunction(()=>document.querySelector('#connection')?.textContent==='Live');
+    await page.reload({waitUntil:'networkidle'});
+    assert.equal(await get('#connection').innerText(),'Live');
+    await button('Settings').click();
+    await button('Pause tracking').click();
+    await get('dialog').waitFor({state:'hidden'});
+    await button('Enable tracking').waitFor();
+    assert.equal(await get('#connection').innerText(),'Manual');
     const theme=()=>get('html').getAttribute('data-theme');
     assert.equal(await theme(),'dark');
     await button('Switch to light mode').click();

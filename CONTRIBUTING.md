@@ -1,6 +1,6 @@
 # Contributing to Chedboard
 
-Use Node.js 22.13 or later on macOS or Linux. Install `lsof` and `openssl` for local integration tests. Python 3 enables the optional pseudo-terminal test.
+Use Node.js 22.13 or later on macOS or Linux. Run `npm run doctor` to check local prerequisites. Integration tests use `ps`, `openssl` and either `lsof` or Linux procfs. Python 3 enables the optional pseudo-terminal test.
 
 ## Local development
 
@@ -34,7 +34,7 @@ The build includes only the files listed in `scripts/build-demo.mjs`. Keep the s
 
 ## Checks
 
-- `npm test` runs the Node.js tests, including isolated pairing and storage tests. Test servers use loopback, temporary profiles and synthetic data. The terminal test inspects process metadata and filters its results to the temporary test folder.
+- `npm test` runs directly in a fresh checkout. The discovery tests exercise the production readers and the downloaded companion using temporary home directories, fictional app databases and synthetic logs. Test servers use loopback. The terminal test inspects process metadata and filters its results to the temporary test folder.
 - `npm run assets` rebuilds the icon sprite, app icons, Inter font and bundled QR generator from locked development packages. Check third-party notices when updating these packages.
 - For browser integration tests, install Chromium with `npx playwright install chromium`, then run `npm run check:ui` and `npm run check:phone`. For the optional WebKit pass, install it with `npx playwright install webkit` and run `WEBKIT=1 npm run check:phone`.
 - `npm run check:privacy` inspects the Git index. Stage intended changes before running it. Review the staged diff yourself, including sample values and filenames. Automated checks can miss personal details.

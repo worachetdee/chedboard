@@ -15,31 +15,32 @@ See which projects have work in progress, what each agent is doing and where the
 
 View the demo at full size in [light mode](./docs/images/overview-light.png) or [dark mode](./docs/images/overview-dark.png).
 
-## Try it with sample projects
+## Run the full dashboard on your computer
 
-In the [browser demo](https://worachetdee.github.io/chedboard/), complete a milestone in **Priorities** or change the revenue goal. The demo uses four fictional projects. Edits stay in your tab until you reload or select **Reset demo** on Overview. Local tracking and pairing are disabled.
-
-To run the sample workspace locally, clone this repository and run the following command in the project directory.
+Install Git and Node.js 22.13 or newer on macOS or Linux. Clone the repository and start the dashboard. The interface, icons, font and QR generator are included. You can skip `npm install` unless you are developing Chedboard.
 
 ```sh
-npm run demo
-```
-
-Open [the sample dashboard](http://127.0.0.1:4788). The demo uses fictional work and usage numbers. It skips local discovery, disables device pairing and keeps changes in memory. Press Ctrl+C to stop it.
-
-## Start your own workspace
-
-```sh
+git clone https://github.com/worachetdee/chedboard.git
+cd chedboard
+npm run doctor
 npm start
 ```
 
-Open [Chedboard](http://127.0.0.1:4785). The app includes the web interface, icons, font and QR generator. On macOS, double-clicking **Start Chedboard.command** starts the server and opens the dashboard.
+Open **[Chedboard on this computer](http://127.0.0.1:4785)**. A new workspace starts empty. Choose **Enable tracking** on Overview to discover your own AI sessions, terminals and development servers. You can pause discovery in **Settings → Local activity** or add individual folders manually.
 
-1. **Choose what to track.** Add a folder manually or select **Enable tracking** to discover local projects, terminals and supported AI app sessions. Tracking starts off. You can pause it in Settings.
-2. **Pick the work that matters.** Open a project and add a milestone. In **Priorities**, set a goal and link related projects. A blocked milestone stays out of the next-action list.
-3. **Review the week.** Compare activity on your current top three projects with the broader goal-linked view in **AI analysis**.
+1. **Check your activity.** Open a supported coding tool or run a command in a project folder. Select **Refresh projects** or wait for the next 15-second scan. Usage history can take longer to index.
+2. **Plan work.** Open a project and add a milestone. In **Priorities**, set a goal, link projects and enter your own revenue assumptions. A blocked milestone stays out of the next-action list.
+3. **Review the week.** Compare time on your current top three projects with the broader goal-linked view in **AI analysis**.
 
-Keep the server running while using the dashboard. The local collector uses `ps` and `lsof`. Pairing requires the `openssl` command on the host. Launch with `node --no-warnings server.mjs` if you prefer to run without npm.
+Keep the server running while using the dashboard. Press Ctrl+C to stop it. Next time, run `npm start` in the same folder. On macOS you can also double-click **Start Chedboard.command**. Your settings and plans are stored outside the checkout in `~/.local/share/chedboard` by default.
+
+The optional `npm run doctor` check reads no project history. Terminal discovery uses `ps`. On macOS it also needs `lsof`. Linux can detect ports through `lsof` or `/proc`. Pairing requires the `openssl` command on the host and a trusted private network. See [setup troubleshooting](docs/guide.md#setup-troubleshooting) if a check fails.
+
+## Try it with sample projects
+
+In the [browser demo](https://worachetdee.github.io/chedboard/), complete a milestone in **Priorities** or change the revenue goal. The demo uses four fictional projects. Edits stay in your tab until you reload or select **Reset demo** on Overview.
+
+To try the same sample locally, run `npm run demo` from the repository and open [the sample dashboard](http://127.0.0.1:4788). Changes last until you stop the demo server. Both demo modes disable discovery and pairing.
 
 ## What you can see
 
