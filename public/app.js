@@ -4,16 +4,20 @@ import {meter,usage,calculate,estimateLines,overviewPlan,priorities,projectPlann
 import {watchButton,watchKey,reviewContent,duplicateLabel} from './duplicates.js';
 import {analysisView,analyzeAI,modelProjects,modelSummary} from './analysis.js';
 import {revenuePanel,revenueForm,offerFields,readRevenueForm,previewRevenue,inPortfolio,portfolioIncome} from './revenue.js';
-import {phoneNav,phoneSettings,signOut,showLocked} from './phone-view.js';
 import {currencies} from './currencies.js';
 
+const {phoneNav,phoneSettings,signOut,showLocked}=phoneView ? await import('./phone-view.js') : {};
+const browserDemo=document.documentElement.hasAttribute('data-browser-demo')
+  ? (await import('../lib/browser-demo.mjs')).createBrowserDemo() : null;
+// Pages shares an origin with other projects. Keep demo preferences in this tab.
+const preferences=browserDemo?{}:localStorage;
 let locked=false;
 let data, loading = false, timer, popupKey = '', page = 1, query = '', filter = {}, order = 'updated', reverse = true;
 let inspecting, navMarkup, pending = 0;
-let view = localStorage.getItem('layout') || 'list';
+let view = preferences.layout || 'list';
 const sections = {overview:'Overview',priorities:'Priorities',projects:'All projects',starred:'Starred',sessions:'Sessions',analysis:'AI analysis',value:'Value & usage',activity:'Activity'};
 let analysisTab='models',analysisSort='tokens';
-let byProject=localStorage.sessionLayout!=='flat',priorityTab='',valueSort='net';
+let byProject=preferences.sessionLayout!=='flat',priorityTab='',valueSort='net';
 const expandedGroups=new Set();
 const openPanels=new Set();
 let section = 'overview';
@@ -25,7 +29,12 @@ const mobile = () => matchMedia('(max-width: 850px)').matches;
 history.scrollRestoration='manual';
 let resume=null;
 try {
-  if (performance.getEntriesByType('navigation')[0]?.type==='reload') resume=JSON.parse(sessionStorage.getItem('chedboard.page'));
+  if (performance.getEntriesByType('navigation')[0]?.type==='reload') {
+    if (browserDemo) {
+      const previous=sessionStorage.getItem('chedboard.demo.section');
+      if (Object.hasOwn(sections,previous)) section=previous;
+    } else resume=JSON.parse(sessionStorage.getItem('chedboard.page'));
+  }
 } catch {}
 if (resume && Object.hasOwn(sections,resume.section)) {
   section=resume.section;
@@ -43,6 +52,10 @@ if (resume && Object.hasOwn(sections,resume.section)) {
 } else resume=null;
 function rememberPage() {
   if (!data) return;
+  if (browserDemo) {
+    try {sessionStorage.setItem('chedboard.demo.section',section);} catch {}
+    return;
+  }
   for (const el of document.querySelectorAll('#main details[data-fold]')) {
     if (el.open) openPanels.add(el.dataset.fold);else openPanels.delete(el.dataset.fold);
   }
@@ -71,7 +84,7 @@ function restorePage(state) {
   if (dialog.open) dialog.scrollTop=state.dialogTop;
 }
 window.addEventListener('pagehide',rememberPage);
-if (localStorage.getItem('collapsed') === 'true') document.body.classList.add('collapsed');
+if (preferences.collapsed === 'true') document.body.classList.add('collapsed');
 const findProject = id => data.lookup.get(id);
 const findDevice = id => data.devices.find(d=>d.id===id);
 const activeCLI = () => data.sessions.filter(s=>s.live && s.kind==='cli');
@@ -92,7 +105,7 @@ function lock(reason) {
   if (reason==='offline') rememberPage();
   else {
     sessionStorage.removeItem('chedboard.page');
-    localStorage.removeItem('reviewedMatches');
+    preferences.removeItem('reviewedMatches');
   }
   data=null;
   if (dialog.open) dialog.close();
@@ -107,6 +120,7 @@ async function checkAccess() {
   } catch {lock('offline');}
 }
 async function request(action, fields={}, url='/api/action') {
+  if (browserDemo) return browserDemo(action,fields);
   if (phoneView && action==='refresh') action='';
   if (phoneView && action) throw Error('Make changes on your computer.');
 
@@ -154,7 +168,9 @@ async function sync(first=false) {
     }
   } catch {
     if (phoneView) return lock('offline');
-    if (!data) $('#main').innerHTML = empty('Unable to reach Chedboard','Start the local server with npm start and try again.','WifiOff',button('retry','Try again','RefreshCw'));
+    if (!data) $('#main').innerHTML = browserDemo
+      ? empty('Unable to load the sample workspace','Reload the page to restart the demo.','CircleAlert',button('retry','Try again','RefreshCw'))
+      : empty('Unable to reach Chedboard','Start the local server with npm start and try again.','WifiOff',button('retry','Try again','RefreshCw'));
     else {
       $('#connection').className = 'connection offline';
       $('#connection').innerHTML = '<i></i>Disconnected';
@@ -187,7 +203,7 @@ function sidebar() {
   const devices = data.devices.map(d=>navItem('device',d.id,d.name,icon(d.id==='local'?'Monitor':'Laptop',19),
     `<span class="dot ${d.online?'green':''}" title="${d.online?'Online':'Offline'}"></span>`,filter.device===d.id)).join('');
   const sources = currentTools().map(t=>navItem('source',t,t,logo(t,19),'',filter.source===t)).join('');
-  const markup = `<button class="brand" data-action="nav" data-value="overview"><img src="/logo.svg" width="34" height="34" alt=""><span>Chedboard</span></button>
+  const markup = `<button class="brand" data-action="nav" data-value="overview"><img src="./logo.svg" width="34" height="34" alt=""><span>Chedboard</span></button>
   <div class="side-scroll">
     <nav>${main}</nav>
     <section class="nav-group"><div class="side-title">Devices${data.demo?'':ib('connect','Connect device','Plus','',16)}</div>
@@ -243,12 +259,12 @@ function topbar() {
   $('#connection').innerHTML = '<i></i>'+(data.demo?'Demo':!data.devices[0].online?'Offline':data.tracking===false?'Manual':'Live');
   $('#connection').title=(data.demo?'Sample activity':data.tracking===false?'Local tracking is off':'Scans every 15 seconds')+' · '+toDate(data.scanned);
   const matches=watchKey(data);
-  $('.bell').classList.toggle('unread',data.sessions.some(s=>s.updated>Number(localStorage.lastRead||Date.now()-864e5)) || data.warnings.length>0 ||
-    !!matches && matches!==localStorage.reviewedMatches);
+  $('.bell').classList.toggle('unread',data.sessions.some(s=>s.updated>Number(preferences.lastRead||Date.now()-864e5)) || data.warnings.length>0 ||
+    !!matches && matches!==preferences.reviewedMatches);
   $('.search').classList.toggle('has-query',!!query);
 }
 function render() {
-  document.title = sections[section]+' · Chedboard';
+  document.title = sections[section]+(browserDemo?' · Chedboard demo':' · Chedboard');
   sidebar(); topbar(); renderMain();
   if (phoneView) phoneNav(section);
 }
@@ -272,6 +288,12 @@ function metrics() {
 const statusNames = ['Running','Idle','Inactive','Offline'];
 function trackingNotice() {
   if (phoneView || section!=='overview' || query) return '';
+  if (browserDemo) return `<section class="panel arr-start tracking-notice">
+    <div><h3>Interactive demo</h3><small>Try editing a milestone or a goal. The projects are fictional and edits reset on reload.</small></div>
+    <div class="demo-actions">
+      ${button('reset-demo','Reset demo','RotateCw')}
+      <a class="btn primary" href="https://github.com/worachetdee/chedboard" target="_blank" rel="noopener noreferrer">View on GitHub ${icon('ArrowUpRight',16)}</a>
+    </div></section>`;
   if (data.demo) return `<section class="panel arr-start tracking-notice">
     <div><h3>Sample workspace</h3><small>All activity is fictional. Changes reset when you stop the demo.</small></div>
     ${button('nav','View priorities','Target','btn','priorities')}</section>`;
@@ -496,8 +518,8 @@ function notifications(anchor) {
     ${data.warnings.map(w=>`<p>${esc(w)}</p>`).join('')}
     ${messages.map(s=>`<button class="alert-row" data-action="session" data-value="${s.projectId}/${s.id}">${logo(s.tool,20)}
     <span><b>${esc(titleOf(findProject(s.projectId)))}</b><small>${s.tool} · ${sessionLabel(s)} · ${sessionStatus(s)}</small></span>${timestamp(s.updated)}</button>`).join('')||'<p>No recent activity.</p>'}`,'alerts');
-  localStorage.lastRead=Date.now();
-  localStorage.reviewedMatches=watchKey(data);
+  preferences.lastRead=Date.now();
+  preferences.reviewedMatches=watchKey(data);
   $('.bell').classList.remove('unread');
 }
 function showDialog(title,content,cls='') {
@@ -672,7 +694,7 @@ function showMore(anchor,id) {
 }
 function reviewDuplicates(value='pending') {
   const [tab,focus]=(value||'pending').split('/');
-  localStorage.reviewedMatches=watchKey(data);
+  preferences.reviewedMatches=watchKey(data);
   topbar();
   showDialog('Duplicate projects',reviewContent(data,tab,focus),'duplicate-review');
   if (focus) dialog.querySelector('.dup-pair[open]')?.scrollIntoView({block:'center'});
@@ -681,6 +703,15 @@ async function perform(action,v,target) {
   if (!['more','filter-menu','device-menu','notifications'].includes(action)) hidePopup();
   if (data?.demo && ['phone','add','connect','tracking','download'].includes(action)) return toast('Unavailable in the sample workspace.');
   switch(action) {
+    case 'reset-demo':
+      if (browserDemo) {
+        expandedGroups.clear();
+        openPanels.clear();
+        await update(action);
+        navigate('overview');
+        toast('Sample projects restored');
+      }
+      break;
     case 'tracking': {
       const enabled=v==='on';
       target.disabled=true;
@@ -745,7 +776,7 @@ async function perform(action,v,target) {
       break;
     }
     case 'grouping':
-      byProject=!byProject;localStorage.sessionLayout=byProject?'grouped':'flat';
+      byProject=!byProject;preferences.sessionLayout=byProject?'grouped':'flat';
       order='updated';reverse=true;page=1;renderMain();break;
     case 'expand':
       if (expandedGroups.has(v)) expandedGroups.delete(v);else expandedGroups.add(v);
@@ -803,7 +834,7 @@ async function perform(action,v,target) {
       if (v==='3') navigate('sessions',{kind:'cli',live:true});
       break;
     case 'kind': filter.kind=v;filter.ai=false;page=1;render();break;
-    case 'view': view=v;localStorage.layout=v;renderMain();break;
+    case 'view': view=v;preferences.layout=v;renderMain();break;
     case 'reset': filter={};query='';$('#search').value='';page=1;render();break;
     case 'unfilter': delete filter[v];page=1;render();break;
     case 'clear-search': query='';$('#search').value='';page=1;render();$('#search').focus();break;
@@ -811,7 +842,7 @@ async function perform(action,v,target) {
     case 'sort': reverse=order===v?!reverse:v==='updated';order=v;page=1;renderMain();break;
     case 'toggle-sidebar':
       if (mobile()) document.body.classList.toggle('nav-open');
-      else localStorage.collapsed=document.body.classList.toggle('collapsed');
+      else preferences.collapsed=document.body.classList.toggle('collapsed');
       break;
     case 'retry': await sync(true);break;
     case 'refresh':

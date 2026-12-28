@@ -33,7 +33,7 @@ export function showLocked(reason) {
   document.documentElement.removeAttribute('data-covered');
   document.body.className='phone-landing';
   document.body.innerHTML=`<main class="phone-card">
-      <div class="phone-brand"><img src="/logo.svg" width="34" height="34" alt="">Chedboard</div>
+      <div class="phone-brand"><img src="./logo.svg" width="34" height="34" alt="">Chedboard</div>
       <h1>${title}</h1><p>${description}</p>
       ${button('reconnect',offline?'Try again':'Reconnect','RefreshCw','btn primary')}
       <small id="reconnect-status" role="status"></small></main>`;

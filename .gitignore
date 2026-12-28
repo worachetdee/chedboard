@@ -34,6 +34,7 @@ exports/
 *chedboard-agent*.mjs
 *chedboard-agent*.js
 node_modules/
+/dist/
 coverage/
 test/output/
 test-results/

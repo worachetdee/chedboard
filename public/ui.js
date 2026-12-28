@@ -1,6 +1,6 @@
 export const $ = selector => document.querySelector(selector);
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[c]));
-export const icon = (name, size = 18, cls = '') => `<svg class="icon ${cls}" aria-hidden="true" width="${size}" height="${size}"><use href="/icons.svg#${name}"/></svg>`;
+export const icon = (name, size = 18, cls = '') => `<svg class="icon ${cls}" aria-hidden="true" width="${size}" height="${size}"><use href="./icons.svg#${name}"/></svg>`;
 export const phoneView=globalThis.document?.documentElement.hasAttribute('data-phone')===true;
 // UI affordances only. The HTTPS server independently rejects all dashboard mutations.
 const computerOnly=new Set(['add','connect','goal','step','estimate','revenue','edit','session-note','hide','paired','audit']);
@@ -13,7 +13,7 @@ export const tools = {
   Windsurf:'windsurf', OpenCode:'opencode', Aider:'', Terminal:''
 };
 export function logo(tool, size = 18) {
-  if (tools[tool]) return `<img class="tool-img ${tools[tool]}" src="/${tools[tool]}.svg" width="${size}" height="${size}" alt="">`;
+  if (tools[tool]) return `<img class="tool-img ${tools[tool]}" src="./${tools[tool]}.svg" width="${size}" height="${size}" alt="">`;
   return `<span class="term-logo" style="width:${size}px;height:${size}px">${icon('Terminal',size-4)}</span>`;
 }
 export const toDate = ts => new Date(ts).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});

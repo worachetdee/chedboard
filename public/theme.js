@@ -2,7 +2,7 @@
 (() => {
   const root = document.documentElement;
   const system = matchMedia('(prefers-color-scheme: dark)');
-  const key = 'chedboard.appearance';
+  const key = root.hasAttribute('data-browser-demo') ? 'chedboard.demo.appearance' : 'chedboard.appearance';
   const modes = ['dark', 'light', 'system'];
 
   function apply(mode) {
@@ -17,7 +17,7 @@
   window.setAppearance = mode => {
     if (!modes.includes(mode)) return;
     apply(mode);
-    localStorage.setItem(key, mode);
+    try { localStorage.setItem(key, mode); } catch {}
   };
   system.addEventListener('change', () => {
     if (root.dataset.appearance === 'system') apply('system');
@@ -25,5 +25,7 @@
   window.addEventListener('storage', event => {
     if (event.key === key || event.key === null) apply(event.newValue);
   });
-  apply(localStorage.getItem(key));
+  let saved;
+  try { saved=localStorage.getItem(key); } catch {}
+  apply(saved);
 })();

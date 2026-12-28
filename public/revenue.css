@@ -3,6 +3,10 @@
 .arr-start,.arr-heading,.arr-progress>div{justify-content:space-between}
 .tracking-notice{border-color:var(--accent-border);background:linear-gradient(110deg,color-mix(in srgb,var(--light) 44%,var(--surface)),var(--surface) 80%)}
 .tracking-notice small{display:block;max-width:72ch;margin-top:4px;color:var(--secondary);line-height:1.55}
+.demo-actions,.demo-actions a{display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.demo-actions .btn{height:36px}
+@media(max-width:660px){.demo-actions .btn{flex:1;padding-inline:8px;font-size:12px}}
+@media(max-width:350px){.demo-actions{flex-wrap:wrap}}
 @media(max-width:660px){.tracking-notice{align-items:stretch;flex-direction:column}}
 .arr-panel{font-variant-numeric:tabular-nums}
 .arr-ribbon{padding-block:16px;background:linear-gradient(110deg,color-mix(in srgb,var(--light) 53%,var(--surface)),var(--surface) 52%);border-color:color-mix(in srgb,var(--accent-border) 53%,var(--border))}

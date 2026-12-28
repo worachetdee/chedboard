@@ -4,13 +4,16 @@
 
 | Mode | What happens |
 | --- | --- |
-| Demo | Uses fictional examples in memory. Skips profile files, local discovery, pairing and companion downloads. |
+| Browser demo on GitHub Pages | Loads static files from GitHub. Each tab has its own fictional workspace in memory. Edits reset on reload. The browser can remember the selected theme and the current view. |
+| Local demo | Uses fictional examples in memory until the demo server stops. Skips profile files, local discovery, pairing and companion downloads. |
 | Manual (default) | Reads metadata for folders you add, including filenames for the folder and Git metadata when present. You can enter notes, milestones and financial assumptions. |
 | Local tracking | Every 15 seconds, inspects supported AI app records, foreground terminals, working directories and listening development servers. |
 | Paired laptop | A companion running on the other computer submits reports about that computer every 20 seconds to the host you selected. |
 | Paired browser | A read-only HTTPS interface shows visible projects, notes, usage, goals and financial information on a paired phone. |
 
-Chedboard uses no hosted dashboard or analytics service. Its web assets are bundled. The local interface has no password. Other processes and users able to access the host's loopback interface may reach it. Run Chedboard only on a computer you trust. Do not forward its ports to the public internet.
+The browser demo has no dashboard API. It computes changes in your browser and does not upload edits. Use fictional details when trying it.
+
+The local dashboard uses no hosted backend or analytics service. Its web assets are bundled. The local interface has no password. Other processes and users able to access the host's loopback interface may reach it. Run Chedboard only on a computer you trust. Do not forward its ports to the public internet.
 
 ## Local records
 

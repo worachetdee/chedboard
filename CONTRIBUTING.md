@@ -21,8 +21,16 @@ For README previews, capture only the demo page in light and dark mode. Check bo
 | Planning and grouping | `lib/planning.mjs`, `lib/duplicates.mjs`, `public/focus.js` |
 | Interface and calculations | `public/` |
 | Sample activity | `lib/demo.mjs` |
+| Shared dashboard model and editing | `lib/workspace.mjs` |
+| In-browser demo and static build | `lib/browser-demo.mjs`, `scripts/build-demo.mjs` |
 
 The companion combines the collector, generated credentials and a sender template into one standalone file. Keep the collector free of runtime packages and relative imports. Never commit a generated companion.
+
+## Preview the GitHub Pages demo
+
+Run `npm run build:demo` to generate a static site in `dist/demo/`. Serve it over localhost or HTTPS. For example, run `python3 -m http.server 8080 --bind 127.0.0.1 --directory dist` and open [the demo preview](http://127.0.0.1:8080/demo/).
+
+The build includes only the files listed in `scripts/build-demo.mjs`. Keep the static entry point independent of the local API. Check editing and reset in the browser and confirm that no requests go to `/api/`. GitHub Pages serves the contents of the build directory at the root of the separate `gh-pages` branch. A change on `main` needs a fresh build and a separate update to that branch.
 
 ## Checks
 
