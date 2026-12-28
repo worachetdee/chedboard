@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" data-browser-demo>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Explore Chedboard with four fictional projects. Try AI session tracking, priorities, milestones and usage estimates in your browser.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111213">
+<script src="./theme.js"></script>
+<title>Chedboard · Interactive demo</title>
+<link rel="icon" href="./logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./touch.png">
+<link rel="preload" href="./inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./style.css">
+<link rel="stylesheet" href="./planning.css">
+<link rel="stylesheet" href="./duplicates.css">
+<link rel="stylesheet" href="./analysis.css">
+<link rel="stylesheet" href="./revenue.css">
+<link rel="stylesheet" href="./phone.css">
+<script type="module" src="./public/app.js"></script>
+</head>
+<body>
+<div id="shell">
+  <aside id="sidebar" aria-label="Workspace navigation"></aside>
+  <div id="veil" data-action="toggle-sidebar"></div>
+  <div id="workspace">
+    <header id="topbar"></header>
+    <main id="main" tabindex="-1"><div class="loading">Loading the sample workspace…</div></main>
+  </div>
+</div>
+<div id="popup" hidden></div>
+<dialog id="dialog"></dialog>
+<div id="notice" role="status"></div>
+</body>
+</html>
