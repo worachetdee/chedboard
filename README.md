@@ -6,6 +6,13 @@ See which projects have work in progress, what each agent is doing and where the
 
 **macOS and Linux** · **Node.js 22.13+** · **No runtime npm dependencies** · **MIT**
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="./docs/images/overview-dark.png">
+  <img src="./docs/images/overview-light.png" width="1280" alt="Chedboard demo showing active AI and CLI sessions, the next three milestones, weekly token usage and progress toward a sample revenue goal.">
+</picture>
+
+View the demo at full size in [light mode](./docs/images/overview-light.png) or [dark mode](./docs/images/overview-dark.png).
+
 ## Try it with sample projects
 
 Clone this repository using the URL in GitHub’s **Code** menu. In the project directory, run

@@ -11,6 +11,8 @@ npm run demo
 
 The demo serves fictional projects at [127.0.0.1:4788](http://127.0.0.1:4788). Restart it to reset changes. Use this mode for screenshots and examples. Normal mode uses a private directory and requires an explicit choice to enable local discovery.
 
+For README previews, capture only the demo page in light and dark mode. Check both images and their metadata for private details before updating the SHA-256 hashes in `scripts/check-privacy.mjs`. Run `shasum -a 256 docs/images/overview-*.png` to get the new hashes.
+
 | Area | Files |
 | --- | --- |
 | HTTP API, storage and scanning | `server.mjs` |

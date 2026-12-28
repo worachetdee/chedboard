@@ -1,11 +1,17 @@
 // Inspect the Git index, including unchanged tracked files. Never log matched content.
 import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 
 const cwd=fileURLToPath(new URL('../',import.meta.url));
 const git=(...args)=>execFileSync('git',args,{cwd,maxBuffer:32*1024*1024});
 const index=git('ls-files','--stage','-z').toString().split('\0').filter(Boolean);
 const issues=[];
+// Require a fresh review if either demo screenshot is replaced, even at the same path.
+const reviewedPreviews=new Map([
+  ['docs/images/overview-dark.png','2eae2db958f73da2149275d4410bb32862f2be47ba97f853ab3055ff9ae3cc12'],
+  ['docs/images/overview-light.png','a7258ad5513b0e8374ca023dcd068a907ad8d63dbed2a2c44fbd9a58766d2380']
+]);
 const checks=[
   ['local path',/(?:\/Users\/|\/home\/|\/var\/folders\/|[A-Z]:\\Users\\)[^\s/'"<>]+/i],
   ['private IP address',/\b(?:10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}\b/],
@@ -28,6 +34,12 @@ for (const record of index) {
     continue;
   }
   const content=git('cat-file','blob',oid);
+  if (reviewedPreviews.has(name)) {
+    if (createHash('sha256').update(content).digest('hex')!==reviewedPreviews.get(name)) {
+      issues.push([name,'demo screenshot needs privacy review']);
+    }
+    continue;
+  }
   if (content.includes(0)) {
     if (!['public/inter.woff2','public/touch.png'].includes(name)) issues.push([name,'unreviewed binary']);
     continue;
