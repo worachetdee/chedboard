@@ -1,0 +1,33 @@
+// This file contains a private device credential. Keep it on the paired laptop.
+import https from 'node:https';
+async function send() {
+  try {
+    let report = await collect();
+    if (process.argv.includes('--once')) {
+      await usageQueue;
+      report = await collect();
+    }
+    const body = JSON.stringify(report);
+    await new Promise((resolve,reject) => {
+      const req = https.request({
+        host: process.env.CHEDBOARD_HOST || receiver.host,
+        port: receiver.port, method:'POST', path:'/report/' + receiver.id,
+        ca:receiver.cert, servername:'chedboard.local', timeout:12000,
+        headers:{Authorization: 'Bearer ' + receiver.token, 'Content-Type':'application/json', 'Content-Length':Buffer.byteLength(body)}
+      }, res => {
+        res.resume();
+        if (res.statusCode !== 204) return reject(Error('Report refused (' + res.statusCode + '). Check pairing.'));
+        console.log(new Date().toLocaleTimeString(), 'Synced',report.projects.length,'projects.', ...report.warnings);
+        resolve();
+      });
+      req.on('timeout',()=>req.destroy(Error('Connection timed out.')));
+      req.on('error',reject);
+      req.end(body);
+    });
+  } catch(e) {
+    console.error('Sync failed:', e.message);
+    if (process.argv.includes('--once')) process.exitCode = 1;
+  }
+  if (!process.argv.includes('--once')) setTimeout(send,20000);
+}
+await send();

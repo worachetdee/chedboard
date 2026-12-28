@@ -1,0 +1,47 @@
+.watch-btn{background:var(--light);color:var(--active);border:1px solid var(--accent-border);padding:6px 10px;gap:7px;font-size:12px;font-weight:520;border-radius:8px}
+.watch-btn:hover{background:var(--accent-chip)}
+.heading:has(.watch-btn){gap:14px;flex-wrap:wrap}
+.heading .watch-btn{margin-right:auto}
+.alerts .watch-btn{width:100%;margin-top:6px;justify-content:start}
+.alerts .watch-btn .icon:last-child{margin-left:auto}
+dialog.duplicate-review{width:min(680px,calc(100% - 24px))}
+.duplicate-review .dialog-content{padding-top:0}
+.duplicate-review .plan-tabs{padding:0}
+.duplicate-review .plan-tabs button{height:46px}
+.auto-audit{padding:13px 0 16px}
+.auto-audit p{margin-top:5px;font-size:12px}
+.auto-audit .btn{height:29px;font-size:12px}
+.dup-pair{border-radius:12px;background:var(--field);border:1px solid var(--border);margin-bottom:10px}
+.dup-pair summary{display:flex;gap:11px;align-items:center;padding:13px;cursor:pointer;list-style:none}
+.dup-pair summary::-webkit-details-marker{display:none}
+.dup-pair summary>span:nth-child(2){flex:1;min-width:0}
+.dup-pair summary>.icon{color:var(--secondary)}
+.dup-pair[open] summary>.icon{transform:rotate(180deg)}
+.dup-pair[open]{border-color:var(--accent-border)}
+.dup-body{padding:0 14px 15px}
+.dup-folders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-block:13px}
+.dup-folder{display:flex;align-items:start;gap:9px;border:1px solid var(--border);border-radius:10px;padding:11px;background:var(--surface);font-size:13px}
+label.dup-folder{cursor:pointer}
+.dup-folder input{margin:3px 0 0;accent-color:var(--accent);flex:none}
+.dup-folder:hover,.dup-folder:has(:checked){border-color:var(--accent)}
+.dup-folder:has(:checked){background:var(--light)}
+.dup-folder small{margin-top:4px;line-height:1.45}
+.dup-folder .dup-path{color:var(--text)}
+.dup-branch .icon{display:inline;vertical-align:middle;margin-right:4px}
+.dup-saved{color:var(--active)}
+.dup-body footer{margin-top:14px;flex-wrap:wrap}
+.duplicate-review .empty{padding-block:32px}
+@media(max-width:990px){
+ .heading:has(.watch-btn){row-gap:10px}
+ .heading .watch-btn{order:1;margin-right:55%}
+}
+@media(max-width:620px){
+ .dup-folders{grid-template-columns:1fr}
+ .duplicate-review .plan-tabs{gap:14px}
+ .duplicate-review .plan-tabs button{font-size:12px;gap:4px}
+ .duplicate-review .dialog-content{padding-inline:12px}
+ .dup-body footer .btn{padding-inline:10px;font-size:12px;flex:1}
+ .dup-body footer .icon{display:none}
+ .heading:has(.watch-btn){column-gap:4px}
+ .dup-folder{padding:9px}
+}

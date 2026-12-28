@@ -1,0 +1,37 @@
+# Contributing to Chedboard
+
+Use Node.js 22.13 or later on macOS or Linux. Install `lsof` and `openssl` for local integration tests. Python 3 enables the optional pseudo-terminal test.
+
+## Local development
+
+```sh
+npm ci
+npm run demo
+```
+
+The demo serves fictional projects at [127.0.0.1:4788](http://127.0.0.1:4788). Restart it to reset changes. Use this mode for screenshots and examples. Normal mode uses a private directory and requires an explicit choice to enable local discovery.
+
+| Area | Files |
+| --- | --- |
+| HTTP API, storage and scanning | `server.mjs` |
+| Local app and process readers | `lib/collector.mjs`, `lib/history.mjs` |
+| Pairing and network boundaries | `lib/network.mjs`, `lib/sender.txt`, `lib/phone.mjs`, `lib/web.mjs` |
+| Planning and grouping | `lib/planning.mjs`, `lib/duplicates.mjs`, `public/focus.js` |
+| Interface and calculations | `public/` |
+| Sample activity | `lib/demo.mjs` |
+
+The companion combines the collector, generated credentials and a sender template into one standalone file. Keep the collector free of runtime packages and relative imports. Never commit a generated companion.
+
+## Checks
+
+- `npm test` runs the Node.js tests, including isolated pairing and storage tests. Test servers use loopback, temporary profiles and synthetic data. The terminal test inspects process metadata and filters its results to the temporary test folder.
+- `npm run assets` rebuilds the icon sprite, app icons, Inter font and bundled QR generator from locked development packages. Check third-party notices when updating these packages.
+- For browser integration tests, install Chromium with `npx playwright install chromium`, then run `npm run check:ui` and `npm run check:phone`. For the optional WebKit pass, install it with `npx playwright install webkit` and run `WEBKIT=1 npm run check:phone`.
+- `npm run check:privacy` inspects the Git index. Stage intended changes before running it. Review the staged diff yourself, including sample values and filenames. Automated checks can miss personal details.
+
+## Before a pull request
+
+1. Keep the change focused and add tests for new behavior. Use synthetic fixtures and avoid production session logs.
+2. Verify that manual mode stays private, demo mode uses no local data, and the phone surface stays read-only.
+3. Check `git diff --cached --stat` and `git diff --cached`. Exclude credentials, profile data, private screenshots and generated reports.
+4. Describe the change, the checks you ran and any limitations in the pull request. Use the [private reporting instructions](SECURITY.md) for security concerns.

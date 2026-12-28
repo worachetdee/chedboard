@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111213">
+<script src="/theme.js"></script>
+<title>Pair your phone · Chedboard</title>
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/touch.png">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/phone.css">
+<script type="module" src="/phone-login.js"></script>
+</head>
+<body class="phone-landing">
+  <main class="phone-card">
+    <div class="phone-brand"><img src="/logo.svg" width="34" height="34" alt="">Chedboard</div>
+    <h1>Pair your phone</h1>
+    <p>On your computer, open <b>Phone access</b> in Chedboard and select <b>Pair phone</b>.</p>
+    <form id="login" method="post" autocomplete="off">
+      <label for="code">One-time code
+        <input id="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="9" required placeholder="0000 0000" aria-describedby="error">
+      </label>
+      <div id="error" class="form-error" role="alert"></div>
+      <button type="submit" class="btn primary">Open dashboard
+        <svg class="icon" aria-hidden="true" width="18" height="18"><use href="/icons.svg#ArrowRight"/></svg>
+      </button>
+    </form>
+    <small><svg class="icon" aria-hidden="true" width="16" height="16"><use href="/icons.svg#LockKeyhole"/></svg>Read-only access for 30 days on this browser.</small>
+  </main>
+</body>
+</html>
