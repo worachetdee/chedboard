@@ -71,7 +71,8 @@ export function liveWork(p) {
   const running=p.sessions.filter(s=>s.live && (s.state==='busy'||s.ports?.length));
   if (!running.length) return null;
   const busy=running.filter(s=>s.state==='busy' && s.kind!=='server' && (s.tool!=='Terminal'||!s.ports?.length));
-  const candidates=busy.length?busy:running;
+  const ai=busy.filter(s=>s.tool!=='Terminal');
+  const candidates=ai.length?ai:busy.length?busy:running;
   const session=candidates.find(s=>s.task)||candidates.find(s=>s.label)||candidates[0];
   return {p,session,serverOnly:!busy.length};
 }
@@ -93,7 +94,27 @@ export function groupSessions(sessions,lookup) {
 export const sessionLabel = s => s.kind === 'cli' ? 'CLI' : s.kind === 'server' ? 'Server' : 'Desktop';
 export const sessionStatus = s => !s.online ? 'Offline' : s.state==='busy' ? 'Running' : s.state==='open' ? 'Open' : 'Past';
 export const sourceName = s => s.tool + (s.kind === 'cli' && ['Codex','Gemini','Cursor','Antigravity'].includes(s.tool) ? ' CLI' : '');
-export const sourceLabel = s => `<span class="source-label">${logo(s.tool,18)}<span>${esc(sourceName(s))}</span></span>`;
+export function projectSource(sessions) {
+  // Idle shells and long-lived servers often outlast the AI session they launched.
+  const ai=sessions.filter(s=>s.tool!=='Terminal');
+  return ai.find(s=>s.live && s.state==='busy') || ai.find(s=>s.live) || ai[0] || sessions.find(s=>s.live) || sessions[0];
+}
+export function modelLabel(id) {
+  // Keep exact provider IDs in session details, tooltips and search. Compact
+  // dated Claude IDs so the version remains visible on a narrow display.
+  const match=id?.match(/^claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?$/i);
+  return match?readable(match[1])+' '+match[2]+(match[3]?'.'+match[3]:''):id;
+}
+export function sourceSummary(s,last=false) {
+  if (!s) return '';
+  return [last?'Last AI':'',sourceName(s),modelLabel(s.model)].filter(Boolean).join(' · ');
+}
+export function sourceLabel(s,last=false) {
+  const info=modelLabel(s.model) || (s.tool==='Terminal'?'':s.indexing?'Checking model…':'Model unavailable');
+  const detail=last?'Last · '+info:info;
+  const title=[last?'Last AI':'',sourceName(s),s.model||info].filter(Boolean).join(' · ');
+  return `<span class="source-label" title="${esc(title)}">${logo(s.tool,18)}<span>${esc(sourceName(s))}${detail?`<small class="source-model">${esc(detail)}</small>`:''}</span></span>`;
+}
 export const projectStatus = p => !p.deviceInfo.online ? 'Offline' : p.sessions.some(s=>s.live&&(s.state==='busy'||s.ports?.length)) ? 'Running'
   : p.sessions.some(s=>s.live) ? 'Idle' : 'Inactive';
 
@@ -160,7 +181,7 @@ function combineFolders(folders) {
     const old=unique.get(identity);
     const latest=old && byActivity(old,row)<=0 ? old : row;
     const usage=(old?.tokens||0)>(row.tokens||0) ? old : row;
-    unique.set(identity,{...latest,tokens:usage.tokens,accounting:usage.accounting||latest.accounting,
+    unique.set(identity,{...latest,model:latest.model||old?.model||row.model,tokens:usage.tokens,accounting:usage.accounting||latest.accounting,
       note:latest.note||old?.note||row.note,task:latest.task||old?.task||row.task});
   }
   const result={...primary,folders,deviceInfo,updated:Math.max(...folders.map(p=>p.updated)),

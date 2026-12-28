@@ -1,5 +1,5 @@
 import { $,phoneView,esc,icon,button,ib,tools,logo,toDate,ago,timestamp,badge,deviceLabel,titleOf,sessionLabel,taskOf,currentWork,groupSessions,
-  sessionStatus,sourceLabel,sourceName,projectMark,trend,sparkline,enrich } from './ui.js';
+  sessionStatus,sourceLabel,sourceSummary,projectSource,projectMark,trend,sparkline,enrich } from './ui.js';
 import {meter,usage,calculate,estimateLines,overviewPlan,priorities,projectPlanning,valueView,sessionGroups,money,compact} from './insights.js';
 import {watchButton,watchKey,reviewContent,duplicateLabel} from './duplicates.js';
 import {analysisView,analyzeAI,modelProjects,modelSummary} from './analysis.js';
@@ -195,6 +195,35 @@ function navItem(action,id,label,glyph,extra='',active=false) {
   return `<button class="nav-item ${active?'selected':''}" data-action="${action}" data-value="${esc(id)}" title="${esc(label)}" ${active?'aria-current="page"':''}>
     ${glyph}<span class="nav-label">${esc(label)}</span>${extra}</button>`;
 }
+const desktopSource=name=>name==='Claude'?'Claude Code':name==='ChatGPT'?'Codex':name;
+function openApps(device) {
+  return [...new Set(data.devices.filter(d=>d.online && (!device||device===d.id)).flatMap(d=>d.desktopApps||[]))];
+}
+function desktopStrip() {
+  if (query || !['overview','sessions','analysis','projects'].includes(section) || filter.source ||
+      filter.kind && filter.kind!=='desktop') return '';
+  const apps=openApps(filter.device);
+  if (!apps.length) return '';
+  return `<div class="desktop-apps"><span>Open desktop apps</span>${apps.map(name=>
+    `<button data-action="desktop-info" data-value="${esc(name)}"><i class="dot green"></i>${esc(name)}${icon('ChevronRight',13)}</button>`).join('')}</div>`;
+}
+function desktopInfo(name) {
+  const open=data.devices.filter(d=>d.online && d.desktopApps?.includes(name));
+  const devices=open.some(d=>d.id===filter.device)?open.filter(d=>d.id===filter.device):open;
+  const tool=desktopSource(name);
+  const sessions=data.sessions.filter(s=>s.tool===tool && s.kind==='desktop' &&
+    devices.some(d=>d.id===(s.device||findProject(s.projectId).device)));
+  const latest=sessions.find(s=>s.model);
+  const help=name==='ChatGPT'?'Open a project in Codex to track its local session. Standard ChatGPT chats do not provide a project or model to this dashboard.':
+    name==='Claude'?'Open a folder in Claude Code or select a local folder in Cowork. Regular Claude chats stay private.':
+    'Open a project folder in this app to make its workspace discoverable.';
+  showDialog(name,`<div class="app-location"><i class="dot green"></i>Open · ${esc(devices.map(d=>d.name).join(', '))}</div>
+    <div class="app-record"><small>${esc(tool)} desktop · ${sessions.length} recorded session${sessions.length===1?'':'s'}</small>
+      <b>${latest?esc(latest.model):'Model unavailable'}</b>
+      ${latest?`<small>Last reported · ${timestamp(latest.updated)}</small>`:''}</div>
+    <p>${esc(help)} Model names appear when the app records them locally.</p>
+    ${sessions.length?`<footer>${button('source','View '+tool+' projects','Folder','btn primary',tool)}</footer>`:''}`);
+}
 function sidebar() {
   const links = {overview:'LayoutGrid',priorities:'Target', projects:'Folder', starred:'Star',sessions:'SquareTerminal',analysis:'Cpu',value:'ChartNoAxesCombined',activity:'Activity'};
   const main = Object.entries(sections).map(([id,name])=>navItem('nav',id,name,icon(links[id],19),
@@ -202,7 +231,10 @@ function sidebar() {
     id===section && !filter.source && !filter.device)).join('');
   const devices = data.devices.map(d=>navItem('device',d.id,d.name,icon(d.id==='local'?'Monitor':'Laptop',19),
     `<span class="dot ${d.online?'green':''}" title="${d.online?'Online':'Offline'}"></span>`,filter.device===d.id)).join('');
-  const sources = currentTools().map(t=>navItem('source',t,t,logo(t,19),'',filter.source===t)).join('');
+  const detected=currentTools();
+  const sources = detected.map(t=>navItem('source',t,t,logo(t,19),'',filter.source===t)).join('');
+  const unlinked=openApps().filter(name=>!detected.includes(desktopSource(name))).map(name=>
+    navItem('desktop-info',name,name,icon('Monitor',19),'<span class="nav-count open-app">Open</span>')).join('');
   const markup = `<button class="brand" data-action="nav" data-value="overview"><img src="./logo.svg" width="34" height="34" alt=""><span>Chedboard</span></button>
   <div class="side-scroll">
     <nav>${main}</nav>
@@ -211,7 +243,7 @@ function sidebar() {
       ${phoneView||data.demo?'':navItem('connect','','Add device',icon('CirclePlus',18),'').replace('nav-item','nav-item add-link')+
         navItem('phone','','Phone access',icon('Smartphone',18)).replace('nav-item','nav-item add-link')}
     </section>
-    <section class="nav-group"><div class="side-title">Sources</div>${sources || '<small>No sources yet</small>'}</section>
+    <section class="nav-group"><div class="side-title">Sources</div>${unlinked+sources || '<small>No sources yet</small>'}</section>
   </div>
   <div class="side-bottom">
     ${navItem('settings','','Settings',icon('Settings',19))}
@@ -309,7 +341,7 @@ function heading() {
     <button class="refresh" data-action="refresh" title="Refresh projects" aria-label="Refresh projects">${icon('RefreshCw',15)}<span>Updated ${ago(data.scanned).toLowerCase()}</span></button>
     ${section==='overview'&&!data.goal?button('goal','Set goal','Target','btn goal-action'):''}
     ${section==='analysis'?button('nav','Value & usage','ChartNoAxesCombined','btn','value'):section==='priorities'?button('step','Add milestone','Plus','btn primary'):section==='value'?button('estimate','Estimate value','Plus','btn primary'):data.demo?'':button('add','Add project','Plus','btn primary')}
-    </div></div>${data.warnings.length ? `<button class="warning" data-action="notifications">${icon('CircleAlert',17)}${esc(data.warnings[0])}</button>`:''}`;
+    </div></div>${desktopStrip()}${data.warnings.length ? `<button class="warning" data-action="notifications">${icon('CircleAlert',17)}${esc(data.warnings[0])}</button>`:''}`;
 }
 function toolbar(total,isProjects) {
   const device = findDevice(filter.device);
@@ -363,12 +395,18 @@ function rowActions(p) {
   if (phoneView) return `<div class="row-actions">${star(p)}${icon('ChevronRight',16)}</div>`;
   return `<div class="row-actions">${star(p)}${ib('more','More actions for '+titleOf(p),'Ellipsis',p.id,19)}</div>`;
 }
+function matchingSource(p) {
+  return projectSource(p.sessions.filter(s=>(!filter.device||filter.device===(s.device||p.device)) &&
+    (!filter.source||s.tool===filter.source) && (!filter.kind||s.kind===filter.kind) &&
+    (!filter.live||s.live) && (!filter.ai||s.tool!=='Terminal')));
+}
 function primarySource(p) {
-  const s = p.sessions.find(s=>s.tool===filter.source) || p.sessions.find(s=>s.tool!=='Terminal'&&s.live) || p.sessions[0];
+  const s = matchingSource(p);
   if (!s) return `<span class="source-label">${icon('Folder',16)}Manual</span>`;
   const others=[...new Set(p.sessions.filter(t=>t.live&&t.tool!==s.tool).map(t=>t.tool))];
-  if (!others.length || view==='grid') return sourceLabel(s);
-  return `<div class="multi-source">${sourceLabel(s)}<span class="extra" title="Also open · ${esc(others.join(', '))}">+${others.length}</span></div>`;
+  const label=sourceLabel(s,!s.live && s.tool!=='Terminal' && others.length>0);
+  if (!others.length || view==='grid') return label;
+  return `<div class="multi-source">${label}<span class="extra" title="Also open · ${esc(others.join(', '))}">+${others.length}</span></div>`;
 }
 function projectRows(items) {
   if (view==='grid') return `<div class="project-grid">${items.map(p=>`<article data-project="${p.id}">
@@ -407,7 +445,7 @@ function activityFeed(items) {
     const newDay = date!==day;
     day=date;
     return `${newDay?`<h3>${date}</h3>`:''}<button data-action="session" data-value="${p.id}/${s.id}">
-      ${logo(s.tool,22)}<span><b>${esc(titleOf(p))}</b><small>${esc(taskOf(p,s))} · ${esc(s.tool)} · ${sessionLabel(s)} · ${esc((s.deviceInfo||p.deviceInfo).name)}</small></span>${badge(sessionStatus(s))}${timestamp(s.updated)}${icon('ChevronRight',15)}</button>`;
+      ${logo(s.tool,22)}<span><b>${esc(titleOf(p))}</b><small>${esc(sourceSummary(s))} · ${esc(taskOf(p,s))} · ${sessionLabel(s)} · ${esc((s.deviceInfo||p.deviceInfo).name)}</small></span>${badge(sessionStatus(s))}${timestamp(s.updated)}${icon('ChevronRight',15)}</button>`;
   }).join('')}</div>`;
 }
 function empty(title,body,glyph,action='') {
@@ -423,7 +461,7 @@ function pagination(total,count) {
 }
 function comparison(item) {
   const p = item.projectId?findProject(item.projectId):item;
-  return {name:titleOf(p),device:(item.deviceInfo||p.deviceInfo).name,source:item.tool || p.sessions[0]?.tool || 'Manual',
+  return {name:titleOf(p),device:(item.deviceInfo||p.deviceInfo).name,source:item.tool || (order==='source' && matchingSource(p)?.tool) || 'Manual',
     status:item.status||sessionStatus(item),kind:item.kind,updated:item.updated}[order];
 }
 function analysisProjects() {
@@ -827,6 +865,7 @@ async function perform(action,v,target) {
     case 'nav': navigate(v);break;
     case 'device': navigate('projects',{device:v}); break;
     case 'source': navigate('projects',{source:v}); break;
+    case 'desktop-info': desktopInfo(v); break;
     case 'metric':
       if (v==='0') navigate('projects');
       if (v==='1') navigate('projects',{status:'Running'});

@@ -1,4 +1,4 @@
-import {phoneView,esc,icon,button,ib,titleOf,projectMark,taskOf,currentWork,liveWork,sessionStatus,timestamp,deviceLabel,badge,logo} from './ui.js';
+import {phoneView,esc,icon,button,ib,titleOf,projectMark,taskOf,currentWork,liveWork,sessionStatus,timestamp,deviceLabel,badge,logo,sourceSummary,projectSource,modelLabel} from './ui.js';
 import {duration} from './time.js';
 import {planningGroups,groupPriorities,weeklyFocus,rankedTime} from './focus.js';
 
@@ -156,10 +156,11 @@ function recentUsage(projects) {
 }
 function liveRow({p,session:s,serverOnly}) {
   const task=taskOf(p,s);
+  const ai=s.tool!=='Terminal'?sourceSummary(s):'';
   const time=serverOnly?'':timestamp(s.updated);
   return `<button class="work-line" data-action="details" data-value="${p.id}">
-    ${projectMark(p,true)}<span class="live-copy"><b>${esc(titleOf(p))}</b><small title="${esc(task)}">${esc(task)}</small></span>
-    <span class="live-meta">${logo(s.tool,15)}<span>${s.model?`<small class="work-model" title="${esc(s.model)}">${esc(s.model)}</small>`:''}${s.action?`<small>${esc(s.action)}</small>`:''}${time}</span></span>
+    ${projectMark(p,true)}<span class="live-copy"><b>${esc(titleOf(p))}</b>${ai?`<small class="work-source" title="${esc(s.model||ai)}">${esc(ai)}</small>`:''}<small title="${esc(task)}">${esc(task)}</small></span>
+    <span class="live-meta">${logo(s.tool,15)}<span>${s.action?`<small>${esc(s.action==='Terminal'?'Shell command':s.action)}</small>`:''}${time}</span></span>
   </button>`;
 }
 function focusRow(entry,i) {
@@ -340,16 +341,18 @@ export function sessionGroups(groups,expanded) {
   return `<div class="session-groups">${groups.map(p=>{
     const open=expanded.has(p.id);
     const tools=[...new Set(p.sessions.map(s=>s.tool))];
-    const first=p.sessions[0];
+    const first=projectSource(p.sessions);
+    const ai=first.tool!=='Terminal'?sourceSummary(first,!first.live && p.liveCount>0):'';
+    const summary=[ai,currentWork(p)||(!ai?taskOf(p,first):'')].filter(Boolean).join(' · ');
     return `<section class="session-group"><button class="group-header" data-action="expand" data-value="${p.id}" aria-expanded="${open}">
       ${icon(open?'ChevronDown':'ChevronRight',16)}${projectMark(p,true)}
-      <span class="group-name"><b>${esc(titleOf(p))}</b><small>${esc(currentWork(p)||taskOf(p,first))}</small></span>
+      <span class="group-name"><b>${esc(titleOf(p))}</b><small title="${esc(summary)}">${esc(summary)}</small></span>
       <span class="tool-list">${tools.map(t=>logo(t,17)).join('')}</span>
       <span class="group-count">${p.sessions.length} session${p.sessions.length===1?'':'s'}<small>${p.liveCount} live</small></span>
       ${badge(p.status)}${deviceLabel(p.deviceInfo)}${timestamp(p.updated)}
     </button>${open?`<div class="child-list">${p.sessions.map(s=>`<button data-action="session" data-value="${p.id}/${s.id}">
       ${logo(s.tool,17)}<span class="group-name"><b>${esc(taskOf(p,s))}</b>
-      <small>${esc([s.tool,s.kind==='cli'?'CLI':s.kind,s.deviceInfo?.name,s.tty,s.pid?'PID '+s.pid:'',s.note].filter(Boolean).join(' · '))}</small></span>
+      <small title="${esc(s.model||sourceSummary(s))}">${esc([s.tool,modelLabel(s.model),s.kind==='cli'?'CLI':s.kind,s.deviceInfo?.name,s.tty,s.pid?'PID '+s.pid:'',s.note].filter(Boolean).join(' · '))}</small></span>
       <small class="tokens">${s.tokens?compact(s.tokens)+' tokens':''}</small>${badge(sessionStatus(s))}${timestamp(s.updated)}${icon('ChevronRight',14)}</button>`).join('')}</div>`:''}</section>`;
   }).join('')}</div>`;
 }

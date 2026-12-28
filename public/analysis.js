@@ -90,7 +90,8 @@ export function modelSummary(p) {
   const t=timeStats([p]);
   const time=t.seconds?`<dt>Est. active time</dt><dd>${esc(duration(t.seconds))}</dd>`:'';
   if (!a.total.sessions) return time;
-  const names=a.models.filter(m=>m.name!==unknown).map(m=>esc(m.name));
+  const names=[...new Set([...a.models.map(m=>m.name),...p.sessions.map(s=>s.model)])]
+    .filter(name=>name && name!==unknown).map(esc);
   return `${time}${t.editsPerHour!=null?`<dt>Edits / AI hr</dt><dd>${t.editsPerHour.toFixed(1)}</dd>`:''}<dt>Models used</dt><dd>${names.join(' · ')||'Not reported'}</dd>
     ${a.total.logged?`<dt>Output tokens</dt><dd>${amount(a.total.output)}</dd>`:''}
     ${a.total.editLogs?`<dt>Recorded edits</dt><dd>${amount(a.total.edits)}</dd>`:''}`;
